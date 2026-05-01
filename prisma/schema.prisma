@@ -1,0 +1,145 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("EMPLOYEE")
+  createdAt DateTime @default(now())
+  
+  installations Installation[] @relation("TechnicianInstallations")
+  maintenance   Maintenance[]  @relation("TechnicianMaintenance")
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String
+  address   String?
+  createdAt DateTime @default(now())
+
+  invoices      Invoice[]
+  installations Installation[]
+  maintenance   Maintenance[]
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  category    String   // Camera, DVR, Cable, Accessories
+  price       Float
+  costPrice   Float    @default(0)
+  quantity    Int
+  barcode     String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  invoiceItems      InvoiceItem[]
+  installationItems InstallationItem[]
+  maintenanceItems  MaintenanceItem[]
+}
+
+model Invoice {
+  id         String   @id @default(uuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  total      Float
+  paidAmount Float    @default(0)
+  status     String   // PAID, PARTIAL, UNPAID
+  createdAt  DateTime @default(now())
+  
+  items      InvoiceItem[]
+  payments   InvoicePayment[]
+}
+
+model InvoicePayment {
+  id         String   @id @default(uuid())
+  invoiceId  String
+  invoice    Invoice  @relation(fields: [invoiceId], references: [id])
+  amount     Float
+  date       DateTime @default(now())
+}
+
+model InvoiceItem {
+  id         String  @id @default(uuid())
+  invoiceId  String
+  invoice    Invoice @relation(fields: [invoiceId], references: [id])
+  productId  String
+  product    Product @relation(fields: [productId], references: [id])
+  quantity   Int
+  price      Float
+  discount   Float   @default(0)
+}
+
+model Installation {
+  id           String   @id @default(uuid())
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id])
+  technicianId String?
+  technician   User?    @relation("TechnicianInstallations", fields: [technicianId], references: [id])
+  status       String   // PENDING, IN_PROGRESS, COMPLETED
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  items        InstallationItem[]
+}
+
+model InstallationItem {
+  id             String       @id @default(uuid())
+  installationId String
+  installation   Installation @relation(fields: [installationId], references: [id])
+  productId      String
+  product        Product      @relation(fields: [productId], references: [id])
+  quantity       Int
+}
+
+model Maintenance {
+  id           String   @id @default(uuid())
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id])
+  technicianId String?
+  technician   User?    @relation("TechnicianMaintenance", fields: [technicianId], references: [id])
+  problem      String
+  status       String   // OPEN, IN_PROGRESS, RESOLVED
+  cost         Float    @default(0)
+  createdAt    DateTime @default(now())
+
+  items        MaintenanceItem[]
+}
+
+model MaintenanceItem {
+  id            String      @id @default(uuid())
+  maintenanceId String
+  maintenance   Maintenance @relation(fields: [maintenanceId], references: [id])
+  productId     String
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  price         Float       @default(0)
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  amount      Float
+  category    String   // TRANSPORTATION, TOOLS, SALARY, OTHER
+  description String?
+  date        DateTime @default(now())
+}
+
+model Setting {
+  id           String @id @default("default")
+  companyName  String @default("Next Tech")
+  phone        String @default("")
+  address      String @default("")
+  logoUrl      String @default("")
+  taxPercent   Float  @default(0)
+  currency     String @default("د.ك")
+}
+
